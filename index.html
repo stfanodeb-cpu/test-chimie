@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grile Chimie Navală - ANMB Full</title>
+    <style>
+        :root { --p: #004a99; --s: #28a745; --d: #dc3545; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .wrapper { background: white; width: 100%; max-width: 850px; padding: 30px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
+        h1 { color: var(--p); text-align: center; border-bottom: 3px solid var(--p); padding-bottom: 10px; margin-bottom: 30px; }
+        .q-meta { color: #888; margin-bottom: 5px; font-weight: bold; }
+        .q-text { font-size: 1.25rem; font-weight: 600; margin-bottom: 20px; line-height: 1.4; }
+        .opts { display: flex; flex-direction: column; gap: 12px; }
+        .opt { padding: 15px; border: 2px solid #eee; border-radius: 10px; cursor: pointer; transition: 0.2s; background: #fff; position: relative; }
+        .opt:hover { border-color: var(--p); background: #f0f7ff; }
+        .opt.sel { border-color: var(--p); background: #e6f0ff; }
+        .opt.ok { background: #d4edda !important; border-color: var(--s) !important; color: #155724; font-weight: bold; }
+        .opt.err { background: #f8d7da !important; border-color: var(--d) !important; color: #721c24; }
+        .nav { margin-top: 40px; display: flex; justify-content: space-between; gap: 20px; }
+        button { flex: 1; padding: 15px; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        #check-btn { background: var(--p); color: white; }
+        #next-btn { background: var(--s); color: white; display: none; }
+        #res { display: none; text-align: center; }
+        .score-val { font-size: 3rem; color: var(--p); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="quiz-ui">
+        <h1>Examen Chimie Navală</h1>
+        <div class="q-meta" id="q-idx"></div>
+        <div class="q-text" id="q-txt"></div>
+        <div class="opts" id="q-opts"></div>
+        <div class="nav">
+            <button id="check-btn" onclick="validate()">Verifică</button>
+            <button id="next-btn" onclick="next()">Următoarea</button>
+        </div>
+    </div>
+
+    <div id="res">
+        <h1>Test Finalizat!</h1>
+        <div class="score-val" id="final-score"></div>
+        <button onclick="location.reload()" style="background:var(--p); color:white; max-width:200px;">Reia Testul</button>
+    </div>
+</div>
+
+<script>
+const db = [
+    {q: "1. Care din următoarele afirmaţii referitoare la molecula de apă nu sunt adevărate?", a: ["A. Este foarte stabilă datorita legăturii covalente nepolare dintre atomii de hidrogen şi de oxigen","B. Este foarte stabilă datorita legăturii covalente polare dintre atomii de hidrogen şi de oxigen","C. Este numita molecula dipol, deoarece are capacitatea de a acţiona ca un excelent solvent.","D. Moleculele de apă formeaza asociatii moleculare prin intermediul legaturilor de hidrogen","E. Moleculele de apă formeaza asociatii moleculare prin intermediul legaturilor de tip van der Waals"], c: [0, 4]},
+    {q: "2. Proprietațile specifice ale apei sunt:", a: ["A. Punct de fierbere ridicat","B. Punct de congelare scazut","C. Căldură specifică ridicată","D. Conductibilitatea termica","E. Căldura mare de evaporare"], c: [0, 2, 4]},
+    {q: "3. Proprietăţi organoleptice ale apei sunt", a: ["A. temperatura","B. gust","C. turbiditate","D. culoare","E. miros"], c: [1, 3, 4]},
+    {q: "4. Care din următoarele afirmaţii sunt adevărate:", a: ["A. Salinitatea reprezinta conținutul total de halogenuri existente în apă","B. Salinitatea reprezinta continutul total de saruri existente in apa sarata","C. Salinitatea se exprima în ppt, g/kg, %","D. Proprietatile organoleptice ale apei, nu sunt influențate de compozitie"], c: [0, 2]},
+    {q: "5. Proprietăţile specifice ale apei sunt:", a: ["A. Punct de fierbere ridicat","B. Căldura mare de evaporare și căldura specifică ridicată","C. Capacitate de dizolvare redusă","D. Conductibilitatea termică ridicată"], c: [0, 1, 3]},
+    {q: "6. Apele dure prezintă următoarele caracteristici:", a: ["A. Influenteaza proprietatile organoleptice","B. La fierbere, sărurile în exces se depun, formând cruste","C. Împiedică buna fierbere a legumelor","D. Pot duce la afecțiuni cardio-vasculare","E. Nu spumează în prezența săpunului"], c: [1, 2, 4]},
+    {q: "7. Referitor principala sursă de apă de la bordul navelor, care afirmatii nu sunt adevarate:", a: ["A. Apa dulce","B. Apa demineralizată","C. Apa de mare"], c: [0, 1]},
+    {q: "8. Care din afirmaţiile de mai jos sunt adevarate:", a: ["A. Conductivitatea electrica da informatii asupra gradului de mineralizare a apei","B. Conductivitatea apei nu depinde de natura sărurilor dizolvate","C. Conductivitatea apei se masoara in microS/cm","D. Conductivitatea apei se masoara in S/m"], c: [0, 2]},
+    {q: "9. Referitor la duritatea apei, care afirmatii nu sunt adevarate:", a: ["A. Duritatea nu este condiționată de prezenţa în apă a ionilor de calciu şi magneziu","B. Duritatea totală reprezintă conţinutul de calciu si magneziu in mg/L","C. Duritatea este dată de procesele de dizolvare a rocilor peste care trece apa"], c: [0]},
+    {q: "10. Alegeti raspunsul corect:", a: ["A. Poluarea reprezintă modificarea datorita factorilor antropici a compoziției apei astfel încât devine dăunătoare","B. Impurificarea reprezintă modificarea compoziției dar apa poate fi folosită","C. Poluarea reprezinta orice modificare care perturbă echilibrul ecologic","D. Poluarea include orice cauzează condiții criticabile din punct de vedere estetic"], c: [0, 1, 2, 3]},
+    {q: "11. Care afirmatii sunt adevarate referitoare la Conventia MARPOL:", a: ["A. Are drept scop prevenirea şi minimizarea poluării atât la poluarea accidentală cât și la cea de rutină","B. Are drept scop prevenirea poluării numai la operațiunile obișnuite de la bordul navei","C. Are drept scop prevenirea poluării numai în situații accidentale"], c: [0]},
+    {q: "12. Ca agent de racire in instalatiile navei se utilizeaza:", a: ["A. Apa de mare, apa dulce, apa demineralizată","B. Apa dulce si apa demineralizata","C. Numai apa de mare"], c: [0]},
+    {q: "13. Principala sursa de apa la bordul navei este:", a: ["A. Apa de mare","B. Apa de mare si apa dulce","C. Apa dulce"], c: [0]},
+    {q: "14. Apa tehnica obtinuta din apa de mare prin demineralizare este utilizata in:", a: ["A. Agent de incalzire cu tratament, agent racire fara tratament, apa sanitara fara tratament, apa potabila cu tratament","B. Agent de incalzire fara tratament, agent racire cu tratament, apa sanitara fara tratament, apa potabila cu tratament"], c: [0]},
+    {q: "15. Alegeti varianta corecta a tipurilor de depuneri din circuitele de apa:", a: ["A. Depuneri de namol, depuneri biologice, depuneri de cruste, depuneri carbonoase, depuneri de cupru metalic si oxizi de fier","B. Depuneri biologice, depuneri de cruste, depuneri carbonoase, depuneri de cupru metalic si oxizi de fier, depuneri de spuma","C. Depuneri de namol, depuneri biologice, depuneri de rugina, depuneri carbonoase, depuneri de cupru metalic si oxizi de fier","D. Depuneri de namol, depuneri biologice, depuneri de cruste, depuneri carbonoase"], c: [0, 3]},
+    {q: "16. Referitor la depunerile de namol, care afirmatii nu sunt adevarate:", a: ["A. Sărurilor minerale care se găsesc în apa de mare în distilatoare","B. Impurităților coloidale antrenate de apa de răcire","C. Compuşilor de calciu şi magneziu în generatoarele de abur","D. Bicarbonaților în circuitele de răcire cu apă dulce","E. Substantelor organice care suferă procese de cracare"], c: [3, 4]},
+    {q: "17. Depunerile de cupru metalic si oxizi de fier sunt datorate:", a: ["A. Ionilor de cupru și fier returnati în căldare cu condensul din procesele de coroziune","B. Tratării în exces a apei cu reactivi","C. Alcalinității excesive a apei"], c: [0]},
+    {q: "18. Depunerile din circuitele de apa in instalatiile navale produc:", a: ["A. Transfer termic deficitar și creşterea consumului de combustibil","B. Imposibilitatea obţinerii cantității necesare de abur","C. Obtinerea unei ape tehnice de calitate superioara"], c: [0, 1]},
+    {q: "19. Actiunea coroziva a oxigenului din apa din caldarea navala este data de:", a: ["A. pH-ul apei, concentrația oxigenului şi temperatură","B. Concentratia oxigenului, duritatea apei si temperatura"], c: [0]},
+    {q: "20. Metalele în contact cu apa ce conține ioni formează electrozi al căror potenţial depinde de:", a: ["A. natura metalului","B. natura si concentrația impurităților din apă","C. temperatura si presiunea apei"], c: [0, 1]},
+    {q: "21. Orice interfața instalaţie metalică/apă prezintă:", a: ["A. microneuniformități","B. uniformitate","C. macroneuniformitati"], c: [0, 1]},
+    {q: "22. Intr-o celula de coroziune, pe zona anodica au loc urmatoarele reactii:", a: ["A. Me - 2e = Me2+","B. Me2+ + 2e = Me"], c: [0]},
+    {q: "23. Intr-o celula de coroziune, pe zona catodica care din urmatoarele sunt adevarate:", a: ["A. 2H+ + 2e = H2","B. Me - 2e = Me2+","C. O2 + 4e + 2H2O = 4HO-"], c: [0, 2]},
+    {q: "24. Referitor la coroziuni, care afirmatii sunt adevarate:", a: ["A. Pitingul este o coroziune localizată datorata atacului oxigenului","B. Pitingul este o coroziune uniforma datorata amoniacului","C. Fragilizarea este reducerea proprietăților datorita pătrunderii hidrogenului din reacţiile catodice"], c: [0, 2]},
+    {q: "25. Referitor la coroziuni, care afirmatii sunt adevarate:", a: ["A. Coroziunea fisurantă caustică este favorizată de alcalinitatea excesivă","B. Coroziunea acidă se poate datora MgCl2 sau CO2 care scad pH-ul"], c: [0, 1]},
+    {q: "26. Severitatea atacului oxigenului in circuitele de apa depinde de:", a: ["A. Temperatura, pH-ul mediului si concentratia oxigenului","B. Natura si compozitia metalului","C. Natura si concentratia depolarizantului, pH-ul mediului, temperatura"], c: [0, 2]},
+    {q: "27. Care din afirmatiile de mai jos nu sunt adevarate:", a: ["A. Neomogenităţile nu întrețin procesul de coroziune","B. Procesul anodic consta in trecerea metalului in solutie sub forma de ioni","C. Agentul coroziv este reprezentat de apa marină și hidrogenul dizolvat"], c: [0, 2]},
+    {q: "28. Identificati elementul chimic implicat in reactiile de coroziune:", a: ["A. Fe","B. Mg","C. Sn"], c: [0]},
+    {q: "29. Care din afirmatiile de mai jos sunt adevarate:", a: ["A. Cu cât caracterul reducator este mai accentuat, cu atat viteza de coroziune este mai mare","B. Un metal este mai rezistent cu cât suprafata sa este curata si omogena"], c: [0, 1]},
+    {q: "30. Mediul coroziv influenţează coroziunea otelurilor prin:", a: ["A. Aciditate","B. Conţinutul de oxigen","C. Concentraţia sărurilor","D. Alcalinitate","E. Temperatura"], c: [0, 1, 2]},
+    {q: "31. Referitor la influenta temperaturii asupra vitezei de coroziune:", a: ["A. Cresterea temperaturii accelereaza viteza datorita intensificarii reacţiilor de la catod","B. In sisteme deschise, cresterea temperaturii scade viteza deoarece solubilitatea oxigenului se reduce"], c: [0, 1]},
+    {q: "32. Creşterea presiunii intr-un sistem provoacă:", a: ["A. Cresterea vitezei de coroziune","B. Scaderea vitezei de coroziune"], c: [0]},
+    {q: "33. Pentru prevenirea si controlul coroziunii se urmaresc urmatoarele:", a: ["A. Tratarea metalului, tratarea mediului, modificarea potentialului"], c: [0]},
+    {q: "34. Care metode sunt utilizate pentru tratarea metalului:", a: ["A. Folosirea aliajelor","B. Folosirea acoperirilor"], c: [0, 1]},
+    {q: "35. Care metode sunt utilizate pentru tratarea mediului:", a: ["A. Indepartarea oxigenului","B. Folosirea inhibitorilor","C. Controlul pH-ului","D. Creşterea sau scăderea concentrației unor specii"], c: [0, 1, 2, 3]},
+    {q: "36. Un electrod de fier este conectat cu unul de cupru. Care se corodează?", a: ["A. Fe","B. Cu"], c: [0]},
+    {q: "37. Celula obținută (Fe-Cu) este reprezentată convențional:", a: ["A. Fe/Fe2+//Cu2+/Cu","B. Cu/Cu2+//Fe2+/Fe"], c: [0]},
+    {q: "38. Care metale pot fi folosite ca anozi de sacrificiu pentru Fe?", a: ["A. Aluminiu","B. Nichel","C. Argint"], c: [0]},
+    {q: "39. Reacţia totala de coroziune a zincului în acid clorhidric este:", a: ["A. Zn + 2H+ = Zn2+ + H2","B. Zn + 2Cl- = ZnCl2"], c: [0]},
+    {q: "40. Determinarea alcalinitatii la bordul navei este necesara pentru:", a: ["A. Apa tehnica din caldarina","B. Apa racire motor","C. Apa potabila"], c: [0]},
+    {q: "41. pH-ul apei din caldare trebuie sa fie cuprins intre:", a: ["A. 9-11","B. 6-8"], c: [0]},
+    {q: "42. Metalele protejate de oxizi cu proprietăți de regenerare sunt numite:", a: ["A. Pasive","B. Active"], c: [0]},
+    {q: "43. Care din afirmatii nu sunt adevarate?", a: ["A. Magneziul funcţionează în calitate de catod","B. Aluminiul poate funcționa pe post de catod"], c: [0, 1]},
+    {q: "44. Clorinitateaa apei tehnice se exprima in:", a: ["A. ppm","B. mg/L","C. mg/kg"], c: [0, 1, 2]},
+    {q: "45. Cea mai importanta metoda de reducere a pierderii de metale:", a: ["A. Alegerea rationala a materialului de constructie","B. Alegerea tipului de constructie","C. Alegerea conditiilor de exploatare"], c: [0, 1, 2]},
+    {q: "46. Referitor la constructiile metalice trebuie evitate:", a: ["A. Imbinarile de doua metale diferite","B. Portiunile tensionate"], c: [0, 1]},
+    {q: "47. Măsurile active de protecție se referă la:", a: ["A. Îndepărtarea agentului oxidant","B. Aplicarea unor procedee fizico-chimice asupra mediului"], c: [0, 1]},
+    {q: "48. Modificarea potențialului electric al metalului se numeşte polarizare:", a: ["A. catodică","B. anodică"], c: [0, 1]},
+    {q: "49. Metodele active de protecţie electrochimică constau din:", a: ["A. Modificarea potențialului până la o valoare imposibilă termodinamic","B. Deplasarea potențialului în domenii în care coroziunea este redusă"], c: [0, 1]},
+    {q: "50. Protecţia catodică constă în:", a: ["A. Polarizarea metalului spre valori negative","B. Furnizarea de electroni de la o sursă exterioară făcându-l catod"], c: [0, 1]},
+    {q: "51. Protectia catodica cu anod de sacrificiu constă:", a: ["A. Crearea unei noi celule în care catodul este instalația protejată","B. Ataşarea unui bloc de metal uşor oxidabil"], c: [0, 1]},
+    {q: "52. Pentru protectia unei piese de fier cu Zn, bifati reactiile:", a: ["A. Zn = Zn2+ + 2e","B. O2 + 2H2O + 4e = 4HO-"], c: [0, 1]},
+    {q: "53. Reprezentarea schematica a pilei Fe-Mg este:", a: ["A. (-) Mg / mediu coroziv / Fe (+)"], c: [0]},
+    {q: "54. Care din afirmatii nu sunt adevarate:", a: ["A. Protectia catodica cu anozi de sacrificiu este o metoda sigura care poate fi automatizată"], c: [0]},
+    {q: "55. Prelucrarea suprafetelor metalice inainte de vopsire consta in:", a: ["A. Sablare","B. Spalare","C. Degresare/decapare","D. Grunduire","E. Chituire"], c: [0, 2, 3, 4]},
+    {q: "56. Referitor la grunduri, care afirmatie este adevarata:", a: ["A. Sunt suspensii de pigmenti aplicate direct pe suprafata de vopsit"], c: [0]},
+    {q: "57. Care afirmatie nu este adevarata?", a: ["A. Existenta fortelor de natura chimica intre pelicula si metal","B. Prin vopsire se realizează oprirea coroziunii"], c: [0, 1]},
+    {q: "58. Eficienta protectiei anticorozive prin vopsire depinde de:", a: ["A. Gradul de pregatire al suprafetei metalice","B. Grosimea peliculei de vopsea si de compozitia vopselei","C. Tipul suprafetei de vopsit","D. Modul de aplicare al vopselei","E. Conditiile climatice in care s-a realizat vopsirea"], c: [0, 1, 3, 4]},
+    {q: "59. Cunoașterea densității combustibililor navali este importantă pentru:", a: ["A. Stabilirea stocurilor, temperatura de preîncălzire, puterea calorifică"], c: [0]},
+    {q: "60. În sistemul metric international, densitatea absolută se exprimă în:", a: ["A. kg/m3","B. barili","C. g/cm3"], c: [0]},
+    {q: "61. Referitor la aplicatiile densitatii, care afirmatii nu sunt adevarate:", a: ["A. Calculul concentratiei de saruri de tip carbonati si bicarbonati"], c: [0]}
+];
+
+let cur = 0, score = 0, sel = [];
+
+function load() {
+    sel = [];
+    document.getElementById("next-btn").style.display = "none";
+    document.getElementById("check-btn").style.display = "block";
+    const q = db[cur];
+    document.getElementById("q-idx").innerText = `Întrebarea ${cur + 1} / ${db.length}`;
+    document.getElementById("q-txt").innerText = q.q;
+    const box = document.getElementById("q-opts");
+    box.innerHTML = "";
+    q.a.forEach((opt, i) => {
+        const d = document.createElement("div");
+        d.className = "opt";
+        d.innerText = opt;
+        d.onclick = () => {
+            if(document.getElementById("check-btn").style.display === "none") return;
+            d.classList.toggle("sel");
+            const pos = sel.indexOf(i);
+            pos > -1 ? sel.splice(pos, 1) : sel.push(i);
+        };
+        box.appendChild(d);
+    });
+}
+
+function validate() {
+    if(sel.length === 0) return alert("Alege un răspuns!");
+    const q = db[cur];
+    const opts = document.getElementsByClassName("opt");
+    let ok = true;
+    if(sel.length !== q.c.length) ok = false;
+    else sel.forEach(v => { if(!q.c.includes(v)) ok = false; });
+    
+    for(let i=0; i<opts.length; i++) {
+        if(q.c.includes(i)) opts[i].classList.add("ok");
+        else if(sel.includes(i)) opts[i].classList.add("err");
+    }
+    if(ok) score++;
+    document.getElementById("check-btn").style.display = "none";
+    document.getElementById("next-btn").style.display = "block";
+}
+
+function next() {
+    cur++;
+    if(cur < db.length) load();
+    else {
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("res").style.display = "block";
+        document.getElementById("final-score").innerText = `${score} / ${db.length}`;
+    }
+}
+
+load();
+</script>
+</body>
+</html>
